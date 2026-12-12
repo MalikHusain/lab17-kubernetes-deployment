@@ -10,16 +10,22 @@
     image_tag: "3"
 
   tasks:
+    - name: Create Jenkins deployment directory
+      ansible.builtin.file:
+        path: /var/lib/jenkins/lab17
+        state: directory
+        mode: "0755"
+
     - name: Render Kubernetes Deployment manifest
       ansible.builtin.template:
         src: "{{ playbook_dir }}/../deployment.yml.j2"
-        dest: /tmp/lab17-deployment-rendered.yml
+        dest: /var/lib/jenkins/lab17/deployment-rendered.yml
         mode: "0644"
 
     - name: Deploy Flask application
       kubernetes.core.k8s:
         state: present
-        src: /tmp/lab17-deployment-rendered.yml
+        src: /var/lib/jenkins/lab17/deployment-rendered.yml
         namespace: default
         kubeconfig: "{{ kubeconfig_path }}"
 
