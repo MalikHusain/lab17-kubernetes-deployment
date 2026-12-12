@@ -1,0 +1,50 @@
+
+---
+- name: Deploy Flask Application to Kubernetes
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    image_repository: malikhusain/lab16-production-devops
+    image_tag: "3"
+
+  tasks:
+    - name: Render Kubernetes Deployment manifest
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../deployment.yml.j2"
+        dest: /tmp/lab17-deployment-rendered.yml
+        mode: "0644"
+
+    - name: Deploy Flask application
+      kubernetes.core.k8s:
+        state: present
+        src: /tmp/lab17-deployment-rendered.yml
+        namespace: default
+        kubeconfig: "{{ kubeconfig_path }}"
+
+    - name: Create Flask Kubernetes Service
+      kubernetes.core.k8s:
+        state: present
+        src: "{{ playbook_dir }}/../service.yml"
+        namespace: default
+        kubeconfig: "{{ kubeconfig_path }}"
+
+    - name: Wait for Deployment to become ready
+      kubernetes.core.k8s_info:
+        api_version: apps/v1
+        kind: Deployment
+        name: lab17-flask-deployment
+        namespace: default
+        kubeconfig: "{{ kubeconfig_path }}"
+      register: deployment_info
+      until: >
+        deployment_info.resources | length > 0 and
+        (deployment_info.resources[0].status.readyReplicas | default(0) | int) ==
+        (deployment_info.resources[0].spec.replicas | int)
+      retries: 20
+      delay: 5
+
+    - name: Display deployment information
+      ansible.builtin.debug:
+        msg: "Flask application deployed successfully to Kubernetes!"

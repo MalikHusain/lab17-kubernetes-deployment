@@ -1,0 +1,28 @@
+
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: lab17-flask-deployment
+
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: lab17-flask
+
+  template:
+    metadata:
+      labels:
+        app: lab17-flask
+
+    spec:
+      containers:
+        - name: flask-app
+          image: malikhusain/lab16-production-devops:3
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - containerPort: 5000
+
